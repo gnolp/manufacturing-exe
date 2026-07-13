@@ -1,0 +1,21 @@
+# Build output
+target/
+*.class
+*.jar
+*.war
+
+# IDE & OS
+.idea/
+.vscode/
+.settings/
+.classpath
+.project
+*.iml
+Thumbs.db
+.DS_Store
+
+# Personal CV files (avoid publishing personal phone/email/DOB)
+cv/
+
+# Logs
+*.log

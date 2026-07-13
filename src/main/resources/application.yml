@@ -1,0 +1,85 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: mes-system
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:sqlserver}
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+    time-zone: Asia/Ho_Chi_Minh
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+mes:
+  tcp:
+    enabled: ${MES_TCP_ENABLED:true}
+    port: ${MES_TCP_PORT:9001}
+  mqtt:
+    enabled: ${MES_MQTT_ENABLED:false}
+    broker-url: ${MES_MQTT_BROKER_URL:tcp://localhost:1883}
+    client-id: ${MES_MQTT_CLIENT_ID:mes-spring-backend}
+
+---
+# Profile mặc định: Kết nối Microsoft SQL Server Production
+spring:
+  config:
+    activate:
+      on-profile: sqlserver
+  datasource:
+    url: jdbc:sqlserver://${DB_HOST:localhost}:${DB_PORT:1433};databaseName=${DB_NAME:MES_DB};encrypt=true;trustServerCertificate=true
+    username: ${DB_USER:sa}
+    password: ${DB_PASSWORD:YourStrong@Passw0rd}
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+  jpa:
+    hibernate:
+      ddl-auto: ${DDL_AUTO:update}
+    open-in-view: false
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.SQLServerDialect
+        format_sql: true
+
+mes:
+  demo-data:
+    enabled: ${MES_DEMO_DATA_ENABLED:true}
+
+---
+# Profile demo: Chạy thử ngay không cần cài SQL Server (H2 tương thích MSSQLServer)
+spring:
+  config:
+    activate:
+      on-profile: demo
+  datasource:
+    url: jdbc:h2:mem:mes_demo;MODE=MSSQLServer;DB_CLOSE_DELAY=-1;DATABASE_TO_UPPER=false
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    show-sql: false
+
+mes:
+  demo-data:
+    enabled: true
