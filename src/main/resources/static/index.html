@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MES Dashboard - Hệ thống Điều hành Sản xuất</title>
+    <style>
+        :root {
+            --bg: #0f172a;
+            --surface: #1e293b;
+            --surface-2: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #334155;
+            --radius: 10px;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+        header {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 14px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+        header h1 { font-size: 1.25rem; display: flex; align-items: center; gap: 10px; }
+        .badge-tag { font-size: 0.72rem; background: var(--primary); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+        .header-links a { color: var(--muted); text-decoration: none; margin-left: 16px; font-size: 0.88rem; }
+        .header-links a:hover { color: var(--text); }
+        nav { display: flex; gap: 8px; padding: 12px 24px; background: #131c31; border-bottom: 1px solid var(--border); overflow-x: auto; }
+        nav button {
+            background: transparent; border: 1px solid transparent; color: var(--muted);
+            padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; white-space: nowrap;
+        }
+        nav button.active, nav button:hover { background: var(--surface); color: var(--text); border-color: var(--border); }
+        nav button.active { border-color: var(--primary); color: #93c5fd; }
+        main { max-width: 1320px; margin: 20px auto; padding: 0 20px 40px; }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+        .kpi-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+        .kpi-val { font-size: 1.8rem; font-weight: 700; margin-top: 6px; }
+        .kpi-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+        .c-blue { color: #60a5fa; } .c-green { color: #34d399; } .c-amber { color: #fbbf24; } .c-red { color: #f87171; }
+        h2 { font-size: 1.05rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.87rem; }
+        th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+        th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+        .status-pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 0.73rem; font-weight: 600; }
+        .st-IDLE { background: #334155; color: #e2e8f0; }
+        .st-RUNNING, .st-IN_PROGRESS { background: rgba(59,130,246,.2); color: #93c5fd; }
+        .st-COMPLETED, .st-AVAILABLE, .st-PASS { background: rgba(16,185,129,.2); color: #6ee7b7; }
+        .st-PLANNED, .st-PENDING, .st-RELEASED, .st-READY { background: rgba(245,158,11,.18); color: #fcd34d; }
+        .st-DOWN, .st-ON_HOLD, .st-FAIL, .st-QUARANTINE, .st-CANCELLED, .st-REJECTED { background: rgba(239,68,68,.2); color: #fca5a5; }
+        .st-MAINTENANCE, .st-CONDITIONAL, .st-CONSUMED { background: rgba(148,163,184,.2); color: #cbd5e1; }
+        .btn {
+            background: var(--primary); color: #fff; border: none; padding: 7px 12px;
+            border-radius: 6px; cursor: pointer; font-size: 0.83rem; font-weight: 500;
+        }
+        .btn:hover { background: var(--primary-hover); }
+        .btn-sm { padding: 4px 9px; font-size: 0.78rem; }
+        .btn-success { background: var(--success); } .btn-warning { background: var(--warning); color: #111827; } .btn-danger { background: var(--danger); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+        label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+        input, select {
+            width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+            border-radius: 6px; padding: 7px 9px; font-size: 0.85rem;
+        }
+        .toast {
+            position: fixed; bottom: 20px; right: 20px; padding: 12px 16px; border-radius: 8px;
+            background: var(--surface); border: 1px solid var(--primary); box-shadow: 0 10px 25px rgba(0,0,0,.45);
+            display: none; max-width: 420px; z-index: 999; font-size: 0.88rem;
+        }
+        .toast.err { border-color: var(--danger); color: #fca5a5; }
+        .toast.ok { border-color: var(--success); color: #6ee7b7; }
+        pre { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 12px; overflow-x: auto; font-size: 0.82rem; color: #cbd5e1; }
+        .flex-gap { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .oee-bar { background: var(--bg); height: 8px; border-radius: 999px; overflow: hidden; margin-top: 4px; width: 120px; }
+        .oee-fill { height: 100%; background: var(--success); }
+    </style>
+</head>
+<body>
+<header>
+    <h1>🏭 MES Control Tower <span class="badge-tag">ISA-95 • SQL Server</span></h1>
+    <div class="header-links">
+        <a href="/swagger-ui.html" target="_blank">📘 Swagger API Docs</a>
+        <a href="#" onclick="refreshAll(); return false;">🔄 Làm mới dữ liệu</a>
+        <span id="ws-indicator" class="status-pill st-DOWN" style="margin-left:12px">WS: Đang kết nối...</span>
+    </div>
+</header>
+
+<nav>
+    <button class="active" onclick="showTab('dashboard', this)">📊 Dashboard &amp; OEE</button>
+    <button onclick="showTab('workorders', this)">📋 Lệnh sản xuất (WO)</button>
+    <button onclick="showTab('shopfloor', this)">⚙️ Trạm công nhân</button>
+    <button onclick="showTab('lots', this)">📦 Kho Lô (BOM/Lot)</button>
+    <button onclick="showTab('quality', this)">🛡️ Chất lượng (QC/NCR)</button>
+    <button onclick="showTab('trace', this)">🔍 Truy xuất nguồn gốc</button>
+    <button onclick="showTab('hr', this)">👥 Nhân sự &amp; Chấm công (HR)</button>
+    <button onclick="showTab('iot', this)">🔌 Kết nối Máy (TCP/MQTT/WS)</button>
+</nav>
+
+<main>
+    <!-- DASHBOARD -->
+    <section id="tab-dashboard" class="tab-panel active">
+        <div class="kpi-grid" id="kpi-container"></div>
+        <div class="card">
+            <h2>Hiệu suất thiết bị tổng thể (OEE) theo trạm máy (Ca 8 giờ)</h2>
+            <div style="overflow-x:auto">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Trạm máy</th><th>Trạng thái</th><th>Run / Planned (phút)</th>
+                            <th>Đạt / Phế phẩm</th><th>Availability</th><th>Performance</th><th>Quality</th><th>OEE</th>
+                        </tr>
+                    </thead>
+                    <tbody id="oee-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Ghi nhận Sự cố Dừng máy (Downtime)</h2>
+            <form onsubmit="reportDowntime(event)">
+                <div class="form-grid">
+                    <div><label>Trạm máy</label><select id="dt-wc"></select></div>
+                    <div><label>Loại dừng</label><select id="dt-type"><option value="UNPLANNED">UNPLANNED (Sự cố)</option><option value="PLANNED">PLANNED (Bảo trì)</option></select></div>
+                    <div><label>Mã lỗi</label><input id="dt-reason" placeholder="MOTOR_FAIL" required></div>
+                    <div><label>Người báo</label><input id="dt-by" value="KTV-Nguyễn Văn B" required></div>
+                    <div><label>Mô tả</label><input id="dt-desc" placeholder="Chi tiết sự cố..."></div>
+                </div>
+                <button class="btn btn-danger" type="submit">Báo dừng máy</button>
+            </form>
+            <h2 style="margin-top:16px">Sự kiện dừng máy đang mở &amp; gần đây</h2>
+            <table>
+                <thead><tr><th>ID</th><th>Trạm máy</th><th>Loại</th><th>Mã lỗi</th><th>Bắt đầu</th><th>Kết thúc</th><th>Phút</th><th>Thao tác</th></tr></thead>
+                <tbody id="dt-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- WORK ORDERS -->
+    <section id="tab-workorders" class="tab-panel">
+        <div class="card">
+            <h2>Tạo Lệnh sản xuất mới (PLANNED)</h2>
+            <form onsubmit="createWorkOrder(event)">
+                <div class="form-grid">
+                    <div><label>Mã WO</label><input id="wo-code" placeholder="WO-202612-001" required></div>
+                    <div><label>Thành phẩm</label><select id="wo-product"></select></div>
+                    <div><label>BOM</label><select id="wo-bom"></select></div>
+                    <div><label>Routing</label><select id="wo-routing"></select></div>
+                    <div><label>Dây chuyền</label><select id="wo-line"></select></div>
+                    <div><label>SL kế hoạch</label><input id="wo-qty" type="number" min="1" step="1" value="10" required></div>
+                </div>
+                <button class="btn" type="submit">+ Tạo Lệnh SX</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Danh sách Lệnh sản xuất</h2>
+            <div style="overflow-x:auto">
+                <table>
+                    <thead><tr><th>Mã WO</th><th>Sản phẩm</th><th>Kế hoạch</th><th>Hoàn thành / Phế</th><th>Trạng thái</th><th>Công đoạn</th><th>Hành động</th></tr></thead>
+                    <tbody id="wo-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- SHOP FLOOR -->
+    <section id="tab-shopfloor" class="tab-panel">
+        <div class="card">
+            <h2>Bảng điều khiển Trạm công nhân (Shop-floor Terminal)</h2>
+            <p style="color:var(--muted);font-size:.85rem;margin-bottom:12px;">Chọn Lệnh sản xuất đã phát hành để thực hiện: <b>Start → Tiêu hao Lô NVL → Báo cáo sản lượng → Complete công đoạn</b>.</p>
+            <div class="form-grid" style="max-width:520px">
+                <div><label>Lệnh sản xuất</label><select id="sf-wo" onchange="renderShopFloorOps()"></select></div>
+                <div><label>Tên công nhân vận hành</label><input id="sf-operator" value="CN-Trần Văn A"></div>
+            </div>
+            <div id="sf-ops-container"></div>
+        </div>
+    </section>
+
+    <!-- INVENTORY LOTS -->
+    <section id="tab-lots" class="tab-panel">
+        <div class="card">
+            <h2>Nhập kho Lô Nguyên vật liệu mới</h2>
+            <form onsubmit="receiveLot(event)">
+                <div class="form-grid">
+                    <div><label>Mã Lô</label><input id="lot-no" placeholder="RM-ALU-202612-002" required></div>
+                    <div><label>Vật tư</label><select id="lot-product"></select></div>
+                    <div><label>Số lượng nhập</label><input id="lot-qty" type="number" min="0.01" step="0.01" value="100" required></div>
+                    <div><label>Nhà cung cấp</label><input id="lot-supplier" value="Nhôm Việt Mỹ"></div>
+                </div>
+                <button class="btn btn-success" type="submit">+ Nhập Lô NVL</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Tồn kho theo Lô (Material &amp; Finished Good Lots)</h2>
+            <table>
+                <thead><tr><th>Mã Lô</th><th>Sản phẩm</th><th>Loại</th><th>Ban đầu / Còn lại</th><th>Nguồn / NCC</th><th>Trạng thái</th></tr></thead>
+                <tbody id="lot-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- QUALITY -->
+    <section id="tab-quality" class="tab-panel">
+        <div class="card">
+            <h2>Tạo phiếu Kiểm tra Chất lượng (IQC / IPQC / FQC)</h2>
+            <form onsubmit="createInspection(event)">
+                <div class="form-grid">
+                    <div><label>Loại QC</label><select id="qc-type"><option value="IPQC">IPQC (Trong chuyền)</option><option value="IQC">IQC (Đầu vào)</option><option value="FQC">FQC (Thành phẩm)</option></select></div>
+                    <div><label>Work Order (tùy chọn)</label><select id="qc-wo"></select></div>
+                    <div><label>Lô NVL/TP (tùy chọn)</label><select id="qc-lot"></select></div>
+                    <div><label>Kết quả</label><select id="qc-result"><option value="PASS">PASS</option><option value="FAIL">FAIL (Sinh NCR)</option><option value="CONDITIONAL">CONDITIONAL</option></select></div>
+                    <div><label>Cỡ mẫu / Lỗi</label><input id="qc-sample" type="number" value="5" min="1"></div>
+                    <div><label>Số lượng lỗi</label><input id="qc-defect" type="number" value="0" min="0"></div>
+                    <div><label>Lý do lỗi</label><input id="qc-reason" placeholder="VD: Mối hàn rỗ khí"></div>
+                    <div><label>Nhân viên QC</label><input id="qc-inspector" value="QA-Lê Thị C" required></div>
+                </div>
+                <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px;color:var(--text);">
+                    <input type="checkbox" id="qc-hold" checked style="width:auto"> Tự động tạm khóa (ON_HOLD / QUARANTINE) nếu kết quả FAIL
+                </label>
+                <button class="btn" type="submit">Lưu phiếu QC</button>
+            </form>
+        </div>
+        <div class="card">
+            <h2>Danh sách Phiếu QC &amp; NCR</h2>
+            <table>
+                <thead><tr><th>Mã QC</th><th>Loại</th><th>WO / Lô</th><th>Kết quả</th><th>Mã NCR</th><th>Hold?</th><th>Thao tác</th></tr></thead>
+                <tbody id="qc-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- TRACEABILITY -->
+    <section id="tab-trace" class="tab-panel">
+        <div class="card">
+            <h2>Truy xuất nguồn gốc 2 chiều (Genealogy / Traceability)</h2>
+            <div class="form-grid" style="max-width:760px">
+                <div><label>Nhập mã Lô Thành phẩm hoặc Lô NVL</label><input id="trace-lot" placeholder="VD: FG-WO-202612-001 hoặc RM-ALU-202612-001"></div>
+            </div>
+            <div class="flex-gap">
+                <button class="btn" onclick="runTrace('backward')">⬅ Truy xuất Ngược (Từ Thành phẩm)</button>
+                <button class="btn btn-warning" onclick="runTrace('forward')">➡ Truy xuất Xuôi (Từ NVL lỗi)</button>
+            </div>
+            <div style="margin-top:16px">
+                <pre id="trace-result">Kết quả truy xuất nguồn gốc sẽ hiển thị tại đây...</pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- HR & TIME ATTENDANCE -->
+    <section id="tab-hr" class="tab-panel">
+        <div class="card">
+            <h2>Chấm công Vào / Tan ca (Time &amp; Attendance Check-in / Check-out)</h2>
+            <div class="form-grid">
+                <div><label>Nhân viên</label><select id="hr-emp-select"></select></div>
+                <div><label>Ca làm việc</label>
+                    <select id="hr-shift">
+                        <option value="DAY_SHIFT">DAY_SHIFT (08:00 - 20:00 | Ca Ngày SX)</option>
+                        <option value="OFFICE_HOURS">OFFICE_HOURS (08:00 - 17:00 | Hành chính)</option>
+                        <option value="NIGHT_SHIFT">NIGHT_SHIFT (20:00 - 08:00 | Ca Đêm SX)</option>
+                    </select>
+                </div>
+                <div><label>Ghi chú</label><input id="hr-note" placeholder="Quét thẻ cổng xưởng A..."></div>
+            </div>
+            <div class="flex-gap">
+                <button class="btn btn-success" onclick="hrCheckIn()">🟢 Check-in (Vào ca)</button>
+                <button class="btn btn-warning" onclick="hrCheckOut()">🟠 Check-out (Tan ca &amp; Tính OT)</button>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Bảng Tổng hợp Công &amp; Tăng ca Tháng (Monthly Timesheet)</h2>
+            <table>
+                <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Bộ phận / Vị trí</th><th>Số ngày</th><th>Đi muộn</th><th>Giờ chuẩn</th><th>Giờ Tăng ca (OT)</th><th>Giờ Ca đêm</th><th>Quy đổi Công</th></tr></thead>
+                <tbody id="hr-timesheet-tbody"></tbody>
+            </table>
+        </div>
+        <div class="card">
+            <h2>Nhật ký Chấm công Chi tiết</h2>
+            <table>
+                <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ tên</th><th>Ca</th><th>Check-in</th><th>Check-out</th><th>Giờ chuẩn / OT</th><th>Muộn (phút)</th><th>Trạng thái</th></tr></thead>
+                <tbody id="hr-records-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- IOT / HARDWARE INTEGRATION -->
+    <section id="tab-iot" class="tab-panel">
+        <div class="kpi-grid" id="iot-status-cards"></div>
+
+        <div class="card">
+            <h2>1. TCP Socket Server Tester (Giả lập PLC / Súng Barcode / Máy chấm công qua TCP)</h2>
+            <p style="color:var(--muted);font-size:.82rem;margin-bottom:10px">Gửi gói tin thật qua <b>127.0.0.1:&lt;port&gt;</b> vào <code>TcpEquipmentSocketServer</code> (<code>java.net.ServerSocket</code>) → Server xử lý và trả về <code>ACK|...</code> / <code>ERR|...</code>.</p>
+            <div class="form-grid">
+                <div style="grid-column: span 2"><label>Khung dữ liệu TCP (Frame)</label><input id="tcp-frame" value="ALARM|WC-CNC-01|MOTOR_OVERHEAT|Quá nhiệt trục chính"></div>
+                <div style="display:flex;align-items:end"><button class="btn" onclick="sendTcpFrame()">📡 Gửi qua TCP Socket</button></div>
+            </div>
+            <div class="flex-gap" style="margin-top:6px">
+                <button class="btn btn-sm btn-outline" onclick="setTcp('PULSE|WC-CNC-01|1|0')">Mẫu PULSE (+1 đạt)</button>
+                <button class="btn btn-sm btn-outline" onclick="setTcp('ALARM|WC-CNC-01|SENSOR_JAM|Kẹt cảm biến')">Mẫu ALARM</button>
+                <button class="btn btn-sm btn-outline" onclick="setTcp('CLEAR|WC-CNC-01')">Mẫu CLEAR</button>
+                <button class="btn btn-sm btn-outline" onclick="setTcp('CHECKIN|EMP-003|NIGHT_SHIFT')">Mẫu CHECKIN HR</button>
+            </div>
+            <pre id="tcp-response" style="margin-top:10px">Phản hồi ACK/ERR từ TCP Socket Server sẽ hiện tại đây...</pre>
+        </div>
+
+        <div class="card">
+            <h2>2. MQTT Topic Subscriber Simulator (Eclipse Paho)</h2>
+            <div class="form-grid">
+                <div><label>MQTT Topic</label>
+                    <select id="mqtt-topic" onchange="presetMqttPayload()">
+                        <option value="factory/WC-CNC-01/telemetry/pulse">factory/WC-CNC-01/telemetry/pulse</option>
+                        <option value="factory/WC-CNC-01/alarm">factory/WC-CNC-01/alarm</option>
+                        <option value="factory/WC-CNC-01/clear">factory/WC-CNC-01/clear</option>
+                        <option value="factory/hr/attendance">factory/hr/attendance</option>
+                    </select>
+                </div>
+                <div style="grid-column: span 2"><label>JSON Payload</label><input id="mqtt-payload" value='{"good": 1, "scrap": 0}'></div>
+                <div style="display:flex;align-items:end"><button class="btn btn-warning" onclick="sendMqttSim()">📨 Giả lập Publish MQTT</button></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>3. Máy in Tem Mã vạch / QR Công nghiệp (ZPL qua TCP 9100)</h2>
+            <div class="form-grid">
+                <div><label>Chọn Lô để in tem</label><input id="zpl-lot" value="RM-ALU-202612-001"></div>
+                <div><label>IP Máy in Zebra (tùy chọn)</label><input id="zpl-host" placeholder="192.168.1.50"></div>
+                <div style="display:flex;align-items:end"><button class="btn btn-success" onclick="generateZpl(false)">🏷️ Sinh mã ZPL Preview</button></div>
+            </div>
+            <pre id="zpl-preview" style="margin-top:10px">Mã lệnh ZPL chuẩn Zebra sẽ hiện tại đây...</pre>
+        </div>
+
+        <div class="card">
+            <h2>Luồng Sự kiện Máy móc Real-time (Đẩy tự động qua WebSocket <code>/ws/mes-events</code>)</h2>
+            <table>
+                <thead><tr><th>Thời gian</th><th>Giao thức</th><th>Loại</th><th>Mã máy / NV</th><th>Raw Payload</th><th>Trạng thái</th><th>Chi tiết xử lý</th></tr></thead>
+                <tbody id="iot-events-tbody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const state = { products: [], lines: [], workCenters: [], boms: [], routings: [], lots: [], workOrders: [], inspections: [], downtimes: [], employees: [], attendanceRecords: [], timesheet: null };
+
+function toast(msg, isErr = false) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = 'toast ' + (isErr ? 'err' : 'ok');
+    el.style.display = 'block';
+    setTimeout(() => { el.style.display = 'none'; }, 4200);
+}
+
+async function api(url, opts = {}) {
+    const res = await fetch(url, {
+        headers: { 'Content-Type': 'application/json' },
+        ...opts
+    });
+    const json = await res.json();
+    if (!res.ok || json.success === false) {
+        throw new Error(json.message || 'Lỗi gọi API');
+    }
+    return json.data;
+}
+
+function showTab(name, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + name).classList.add('active');
+    btn.classList.add('active');
+}
+
+function pill(status) {
+    return `<span class="status-pill st-${status}">${status}</span>`;
+}
+
+async function refreshAll() {
+    try {
+        const [ov, products, lines, wcs, boms, routings, lots, wos, qcs, dts, emps, attRecs, ts] = await Promise.all([
+            api('/api/v1/dashboard/overview'),
+            api('/api/v1/master/products'),
+            api('/api/v1/master/lines'),
+            api('/api/v1/master/work-centers'),
+            api('/api/v1/master/boms'),
+            api('/api/v1/master/routings'),
+            api('/api/v1/inventory/lots'),
+            api('/api/v1/work-orders'),
+            api('/api/v1/quality/inspections'),
+            api('/api/v1/equipment/downtimes'),
+            api('/api/v1/hr/employees'),
+            api('/api/v1/hr/attendance/records'),
+            api('/api/v1/hr/attendance/timesheet')
+        ]);
+        Object.assign(state, { products, lines, workCenters: wcs, boms, routings, lots, workOrders: wos, inspections: qcs, downtimes: dts, employees: emps, attendanceRecords: attRecs, timesheet: ts });
+        renderDashboard(ov);
+        renderSelectors();
+        renderWorkOrders();
+        renderShopFloorOps();
+        renderLots();
+        renderQuality();
+        renderDowntimes();
+        renderHr();
+    } catch (e) {
+        toast(e.message, true);
+    }
+}
+
+function renderDashboard(ov) {
+    document.getElementById('kpi-container').innerHTML = `
+        <div class="card"><div class="kpi-label">OEE Trung bình</div><div class="kpi-val c-blue">${ov.averageOeePercent}%</div><div class="kpi-sub">A × P × Q (ca 8 giờ)</div></div>
+        <div class="card"><div class="kpi-label">Lệnh SX đang chạy</div><div class="kpi-val c-green">${ov.inProgressWorkOrders}</div><div class="kpi-sub">PLANNED: ${ov.plannedWorkOrders} | RELEASED: ${ov.releasedWorkOrders}</div></div>
+        <div class="card"><div class="kpi-label">Hoàn thành / ON HOLD</div><div class="kpi-val c-amber">${ov.completedWorkOrders} / ${ov.onHoldWorkOrders}</div><div class="kpi-sub">Tổng WO: ${ov.totalWorkOrders}</div></div>
+        <div class="card"><div class="kpi-label">Máy Đang chạy / Dừng</div><div class="kpi-val ${ov.downWorkCenters > 0 ? 'c-red' : 'c-green'}">${ov.runningWorkCenters} / ${ov.downWorkCenters}</div><div class="kpi-sub">IDLE: ${ov.idleWorkCenters} | Bảo trì: ${ov.maintenanceWorkCenters}</div></div>
+        <div class="card"><div class="kpi-label">NCR / Hold đang mở</div><div class="kpi-val ${ov.openHolds > 0 ? 'c-red' : 'c-green'}">${ov.totalNcr} / ${ov.openHolds}</div><div class="kpi-sub">Đạt: ${ov.totalGoodOutput} | Phế: ${ov.totalScrapOutput}</div></div>
+    `;
+    const wcMap = Object.fromEntries(state.workCenters.map(w => [w.id, w]));
+    document.getElementById('oee-tbody').innerHTML = ov.workCenterOeeList.map(o => {
+        const st = wcMap[o.workCenterId]?.status || 'IDLE';
+        return `<tr>
+            <td><b>${o.workCenterCode}</b><br><span style="color:var(--muted);font-size:.78rem">${o.workCenterName}</span></td>
+            <td>${pill(st)}</td>
+            <td>${o.runTimeMinutes} / ${o.plannedWindowMinutes}</td>
+            <td>${o.goodQuantity} / ${o.scrapQuantity}</td>
+            <td>${o.availabilityPercent}%</td>
+            <td>${o.performancePercent}%</td>
+            <td>${o.qualityPercent}%</td>
+            <td><b>${o.oeePercent}%</b><div class="oee-bar"><div class="oee-fill" style="width:${Math.min(100,o.oeePercent)}%"></div></div></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderSelectors() {
+    const fgProducts = state.products.filter(p => p.productType !== 'RAW_MATERIAL');
+    document.getElementById('wo-product').innerHTML = fgProducts.map(p => `<option value="${p.id}">${p.code} - ${p.name}</option>`).join('');
+    document.getElementById('wo-bom').innerHTML = state.boms.map(b => `<option value="${b.id}">${b.code} (${b.revision})</option>`).join('');
+    document.getElementById('wo-routing').innerHTML = state.routings.map(r => `<option value="${r.id}">${r.code} (${r.steps.length} bước)</option>`).join('');
+    document.getElementById('wo-line').innerHTML = state.lines.map(l => `<option value="${l.id}">${l.code} - ${l.name}</option>`).join('');
+    document.getElementById('lot-product').innerHTML = state.products.map(p => `<option value="${p.id}">${p.code} - ${p.name}</option>`).join('');
+    document.getElementById('dt-wc').innerHTML = state.workCenters.map(w => `<option value="${w.id}">${w.code} - ${w.name} (${w.status})</option>`).join('');
+    document.getElementById('qc-wo').innerHTML = `<option value="">-- Không chọn --</option>` + state.workOrders.map(w => `<option value="${w.id}">${w.code} (${w.status})</option>`).join('');
+    document.getElementById('qc-lot').innerHTML = `<option value="">-- Không chọn --</option>` + state.lots.map(l => `<option value="${l.id}">${l.lotNumber} (${l.status})</option>`).join('');
+    const prevWo = document.getElementById('sf-wo').value;
+    const activeWos = state.workOrders.filter(w => w.operations && w.operations.length > 0);
+    document.getElementById('sf-wo').innerHTML = activeWos.length
+        ? activeWos.map(w => `<option value="${w.id}">${w.code} - ${w.productName} [${w.status}]</option>`).join('')
+        : `<option value="">Chưa có WO nào được phát hành (RELEASED)</option>`;
+    if (prevWo && activeWos.some(w => String(w.id) === String(prevWo))) {
+        document.getElementById('sf-wo').value = prevWo;
+    }
+}
+
+function renderWorkOrders() {
+    document.getElementById('wo-tbody').innerHTML = state.workOrders.map(w => {
+        const actions = [];
+        if (w.status === 'PLANNED') actions.push(`<button class="btn btn-sm btn-success" onclick="releaseWo(${w.id})">Phát hành</button>`);
+        if (w.status === 'IN_PROGRESS' || w.status === 'RELEASED') actions.push(`<button class="btn btn-sm btn-warning" onclick="holdWo(${w.id})">Hold</button>`);
+        if (w.status === 'ON_HOLD') actions.push(`<button class="btn btn-sm btn-success" onclick="resumeWo(${w.id})">Resume</button>`);
+        return `<tr>
+            <td><b>${w.code}</b></td>
+            <td>${w.productCode}<br><span style="color:var(--muted);font-size:.78rem">${w.productName}</span></td>
+            <td>${w.plannedQuantity} ${w.uom}</td>
+            <td>${w.completedQuantity} / ${w.scrapQuantity}</td>
+            <td>${pill(w.status)}</td>
+            <td>${(w.operations||[]).map(o => `${o.sequenceOrder}: ${pill(o.status)}`).join(' ')}</td>
+            <td><div class="flex-gap">${actions.join('')}</div></td>
+        </tr>`;
+    }).join('');
+}
+
+function renderShopFloorOps() {
+    const woId = document.getElementById('sf-wo').value;
+    const container = document.getElementById('sf-ops-container');
+    const wo = state.workOrders.find(w => String(w.id) === String(woId));
+    if (!wo) {
+        container.innerHTML = `<p style="color:var(--muted)">Hãy tạo và phát hành một Lệnh sản xuất ở tab "Lệnh sản xuất (WO)".</p>`;
+        return;
+    }
+    const availLots = state.lots.filter(l => l.status === 'AVAILABLE' && l.productType === 'RAW_MATERIAL');
+    const lotOptions = availLots.map(l => `<option value="${l.lotNumber}">${l.lotNumber} (${l.productCode}: còn ${l.remainingQuantity})</option>`).join('');
+    container.innerHTML = wo.operations.map(op => `
+        <div class="card" style="background:var(--bg);margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                <div><b>Bước ${op.sequenceOrder}: ${op.operationName}</b> &nbsp; ${pill(op.status)}<br>
+                <span style="color:var(--muted);font-size:.8rem">Trạm máy: ${op.workCenterCode} | Mục tiêu: ${op.targetQuantity} | Đạt: <b>${op.completedQuantity}</b> | Phế: <b>${op.scrapQuantity}</b></span></div>
+                <div class="flex-gap">
+                    ${(op.status==='READY'||op.status==='IN_PROGRESS') ? `<button class="btn btn-sm" onclick="startOp(${op.id})">▶ Start</button>` : ''}
+                    ${op.status==='IN_PROGRESS' ? `<button class="btn btn-sm btn-success" onclick="completeOp(${op.id})">✔ Complete</button>` : ''}
+                </div>
+            </div>
+            ${op.status==='IN_PROGRESS' ? `
+            <div class="form-grid" style="margin-top:12px;align-items:end">
+                <div><label>Tiêu hao Lô NVL</label><select id="con-lot-${op.id}">${lotOptions}</select></div>
+                <div><label>SL tiêu hao</label><input id="con-qty-${op.id}" type="number" step="0.1" value="10"></div>
+                <div><button class="btn btn-sm btn-warning" onclick="consumeMat(${op.id})">Xuất NVL vào công đoạn</button></div>
+            </div>
+            <div class="form-grid" style="margin-top:8px;align-items:end">
+                <div><label>SL Đạt (Good)</label><input id="rep-good-${op.id}" type="number" step="1" value="${Math.max(1, op.targetQuantity - op.completedQuantity)}"></div>
+                <div><label>SL Phế (Scrap)</label><input id="rep-scrap-${op.id}" type="number" step="1" value="0"></div>
+                <div><button class="btn btn-sm" onclick="reportProd(${op.id})">Ghi nhận sản lượng</button></div>
+            </div>` : ''}
+        </div>
+    `).join('');
+}
+
+function renderLots() {
+    document.getElementById('lot-tbody').innerHTML = state.lots.map(l => `
+        <tr>
+            <td><b>${l.lotNumber}</b></td>
+            <td>${l.productCode}<br><span style="color:var(--muted);font-size:.78rem">${l.productName}</span></td>
+            <td>${l.productType}</td>
+            <td>${l.initialQuantity} / <b>${l.remainingQuantity}</b> ${l.uom}</td>
+            <td>${l.producedByWorkOrderCode ? 'WO: ' + l.producedByWorkOrderCode : (l.supplierName || '-')}</td>
+            <td>${pill(l.status)}</td>
+        </tr>`).join('');
+}
+
+function renderQuality() {
+    document.getElementById('qc-tbody').innerHTML = state.inspections.map(q => `
+        <tr>
+            <td><b>${q.inspectionCode}</b></td>
+            <td>${q.inspectionType}</td>
+            <td>${q.workOrderCode || '-'} / ${q.lotNumber || '-'}</td>
+            <td>${pill(q.result)}</td>
+            <td>${q.ncrCode || '-'}</td>
+            <td>${q.holdApplied ? (q.holdResolved ? 'Đã mở' : '<b class="c-red">ĐANG KHÓA</b>') : '-'}</td>
+            <td>${(q.holdApplied && !q.holdResolved) ? `<button class="btn btn-sm btn-success" onclick="resolveHold(${q.id})">Xử lý &amp; Mở khóa</button>` : ''}</td>
+        </tr>`).join('');
+}
+
+function renderDowntimes() {
+    document.getElementById('dt-tbody').innerHTML = state.downtimes.map(d => `
+        <tr>
+            <td>#${d.id}</td><td>${d.workCenterCode}</td><td>${d.downtimeType}</td><td>${d.reasonCode}</td>
+            <td>${d.startTime?.replace('T',' ').slice(0,19)}</td><td>${d.endTime ? d.endTime.replace('T',' ').slice(0,19) : '<b class="c-red">ĐANG DỪNG</b>'}</td>
+            <td>${d.durationMinutes ?? '-'}</td>
+            <td>${!d.endTime ? `<button class="btn btn-sm btn-success" onclick="resolveDowntime(${d.id})">Khôi phục máy</button>` : ''}</td>
+        </tr>`).join('');
+}
+
+function renderHr() {
+    document.getElementById('hr-emp-select').innerHTML = state.employees.map(e =>
+        `<option value="${e.employeeCode}">${e.employeeCode} - ${e.fullName} (${e.defaultShift})</option>`).join('');
+    const sums = state.timesheet?.summaries || [];
+    document.getElementById('hr-timesheet-tbody').innerHTML = sums.map(s => `
+        <tr>
+            <td><b>${s.employeeCode}</b></td><td>${s.fullName}</td>
+            <td>${s.department}<br><span style="color:var(--muted);font-size:.78rem">${s.position}</span></td>
+            <td>${s.workingDays}</td><td>${s.lateDays} (${s.totalLateMinutes}p)</td>
+            <td>${s.totalRegularHours}h</td><td><b class="c-amber">${s.totalOvertimeHours}h</b></td>
+            <td>${s.totalNightShiftHours}h</td><td><b class="c-green">${s.standardWorkdayEquivalent} công</b></td>
+        </tr>`).join('');
+    document.getElementById('hr-records-tbody').innerHTML = state.attendanceRecords.map(r => `
+        <tr>
+            <td>${r.workDate}</td><td><b>${r.employeeCode}</b></td><td>${r.fullName}</td><td>${r.shiftType}</td>
+            <td>${r.checkInTime?.replace('T',' ').slice(11,16) || '-'}</td>
+            <td>${r.checkOutTime?.replace('T',' ').slice(11,16) || '-'}</td>
+            <td>${r.regularHours}h / <b>${r.overtimeHours}h OT</b></td>
+            <td>${r.lateMinutes}</td><td>${pill(r.status)}</td>
+        </tr>`).join('');
+}
+
+async function hrCheckIn() {
+    try {
+        await api('/api/v1/hr/attendance/check-in', {
+            method: 'POST',
+            body: JSON.stringify({
+                employeeCode: document.getElementById('hr-emp-select').value,
+                shiftType: document.getElementById('hr-shift').value,
+                notes: document.getElementById('hr-note').value
+            })
+        });
+        toast('Đã chấm công vào ca (Check-in)!'); await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function hrCheckOut() {
+    try {
+        await api('/api/v1/hr/attendance/check-out', {
+            method: 'POST',
+            body: JSON.stringify({
+                employeeCode: document.getElementById('hr-emp-select').value,
+                notes: document.getElementById('hr-note').value
+            })
+        });
+        toast('Đã chấm công tan ca & tính giờ OT!'); await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function createWorkOrder(e) {
+    e.preventDefault();
+    try {
+        await api('/api/v1/work-orders', {
+            method: 'POST',
+            body: JSON.stringify({
+                code: document.getElementById('wo-code').value.trim(),
+                productId: Number(document.getElementById('wo-product').value),
+                bomHeaderId: Number(document.getElementById('wo-bom').value),
+                routingId: Number(document.getElementById('wo-routing').value),
+                productionLineId: Number(document.getElementById('wo-line').value),
+                plannedQuantity: Number(document.getElementById('wo-qty').value)
+            })
+        });
+        toast('Đã tạo Lệnh sản xuất!');
+        document.getElementById('wo-code').value = '';
+        await refreshAll();
+    } catch (err) { toast(err.message, true); }
+}
+
+async function releaseWo(id) { try { await api(`/api/v1/work-orders/${id}/release`, { method:'POST' }); toast('Đã phát hành WO xuống xưởng!'); await refreshAll(); } catch (e) { toast(e.message, true); } }
+async function holdWo(id) { try { await api(`/api/v1/work-orders/${id}/hold`, { method:'POST', body: JSON.stringify({ reason: 'Tạm dừng từ Dashboard' }) }); toast('Đã tạm khóa WO'); await refreshAll(); } catch (e) { toast(e.message, true); } }
+async function resumeWo(id) { try { await api(`/api/v1/work-orders/${id}/resume`, { method:'POST', body: JSON.stringify({ reason: 'Mở lại từ Dashboard' }) }); toast('Đã mở lại WO'); await refreshAll(); } catch (e) { toast(e.message, true); } }
+
+async function startOp(id) { try { await api(`/api/v1/shop-floor/operations/${id}/start`, { method:'POST', body: JSON.stringify({ operatorName: document.getElementById('sf-operator').value }) }); toast('Đã Start công đoạn!'); await refreshAll(); } catch (e) { toast(e.message, true); } }
+async function consumeMat(id) {
+    try {
+        await api(`/api/v1/shop-floor/operations/${id}/consume-material`, {
+            method:'POST',
+            body: JSON.stringify({
+                lotNumber: document.getElementById('con-lot-' + id).value,
+                quantity: Number(document.getElementById('con-qty-' + id).value),
+                consumedBy: document.getElementById('sf-operator').value
+            })
+        });
+        toast('Đã xuất & ghi nhận tiêu hao Lô NVL!'); await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+async function reportProd(id) {
+    try {
+        await api(`/api/v1/shop-floor/operations/${id}/report-production`, {
+            method:'POST',
+            body: JSON.stringify({
+                goodQuantity: Number(document.getElementById('rep-good-' + id).value),
+                scrapQuantity: Number(document.getElementById('rep-scrap-' + id).value),
+                operatorName: document.getElementById('sf-operator').value
+            })
+        });
+        toast('Đã ghi nhận sản lượng!'); await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+async function completeOp(id) {
+    try {
+        const res = await api(`/api/v1/shop-floor/operations/${id}/complete`, { method:'POST' });
+        toast(res.producedFinishedGoodLotNumber ? `Hoàn tất WO! Tự sinh Lô TP: ${res.producedFinishedGoodLotNumber}` : 'Hoàn tất công đoạn & mở bước tiếp theo!');
+        await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function receiveLot(e) {
+    e.preventDefault();
+    try {
+        await api('/api/v1/inventory/lots/receive', {
+            method:'POST',
+            body: JSON.stringify({
+                lotNumber: document.getElementById('lot-no').value.trim(),
+                productId: Number(document.getElementById('lot-product').value),
+                quantity: Number(document.getElementById('lot-qty').value),
+                supplierName: document.getElementById('lot-supplier').value
+            })
+        });
+        toast('Đã nhập kho Lô NVL!');
+        document.getElementById('lot-no').value = '';
+        await refreshAll();
+    } catch (err) { toast(err.message, true); }
+}
+
+async function createInspection(e) {
+    e.preventDefault();
+    try {
+        const woVal = document.getElementById('qc-wo').value;
+        const lotVal = document.getElementById('qc-lot').value;
+        const res = await api('/api/v1/quality/inspections', {
+            method:'POST',
+            body: JSON.stringify({
+                inspectionType: document.getElementById('qc-type').value,
+                workOrderId: woVal ? Number(woVal) : null,
+                materialLotId: lotVal ? Number(lotVal) : null,
+                result: document.getElementById('qc-result').value,
+                sampleSize: Number(document.getElementById('qc-sample').value),
+                defectQuantity: Number(document.getElementById('qc-defect').value),
+                defectReason: document.getElementById('qc-reason').value,
+                inspectorName: document.getElementById('qc-inspector').value,
+                holdOnFail: document.getElementById('qc-hold').checked
+            })
+        });
+        toast(res.ncrCode ? `Đã tạo phiếu QC & NCR: ${res.ncrCode}` : 'Đã tạo phiếu QC thành công!');
+        await refreshAll();
+    } catch (err) { toast(err.message, true); }
+}
+
+async function resolveHold(id) {
+    try {
+        await api(`/api/v1/quality/inspections/${id}/resolve-hold`, {
+            method:'POST',
+            body: JSON.stringify({ resolutionNotes: 'Đã kiểm tra lại đạt yêu cầu', targetLotStatus: 'AVAILABLE', resumeWorkOrder: true })
+        });
+        toast('Đã xử lý NCR & mở khóa!'); await refreshAll();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function reportDowntime(e) {
+    e.preventDefault();
+    try {
+        await api('/api/v1/equipment/downtimes/report', {
+            method:'POST',
+            body: JSON.stringify({
+                workCenterId: Number(document.getElementById('dt-wc').value),
+                downtimeType: document.getElementById('dt-type').value,
+                reasonCode: document.getElementById('dt-reason').value,
+                description: document.getElementById('dt-desc').value,
+                reportedBy: document.getElementById('dt-by').value
+            })
+        });
+        toast('Đã ghi nhận sự cố dừng máy!'); await refreshAll();
+    } catch (err) { toast(err.message, true); }
+}
+
+async function resolveDowntime(id) {
+    try { await api(`/api/v1/equipment/downtimes/${id}/resolve`, { method:'POST', body: JSON.stringify({}) }); toast('Đã khôi phục máy về IDLE!'); await refreshAll(); } catch (e) { toast(e.message, true); }
+}
+
+async function runTrace(dir) {
+    const lot = document.getElementById('trace-lot').value.trim();
+    if (!lot) return toast('Vui lòng nhập mã Lô!', true);
+    try {
+        const data = await api(`/api/v1/traceability/${dir}/${encodeURIComponent(lot)}`);
+        document.getElementById('trace-result').textContent = JSON.stringify(data, null, 2);
+        toast('Truy xuất thành công!');
+    } catch (e) {
+        document.getElementById('trace-result').textContent = 'Lỗi: ' + e.message;
+        toast(e.message, true);
+    }
+}
+
+refreshAll();
+initWebSocket();
+loadIntegrationStatus();
+
+function setTcp(val) { document.getElementById('tcp-frame').value = val; }
+function presetMqttPayload() {
+    const t = document.getElementById('mqtt-topic').value;
+    if (t.endsWith('/pulse')) document.getElementById('mqtt-payload').value = '{"good": 1, "scrap": 0}';
+    else if (t.endsWith('/alarm')) document.getElementById('mqtt-payload').value = '{"reasonCode": "OIL_LOW", "description": "Thiếu dầu bôi trơn"}';
+    else if (t.endsWith('/clear')) document.getElementById('mqtt-payload').value = '{}';
+    else document.getElementById('mqtt-payload').value = '{"action": "CHECKIN", "empCode": "EMP-003", "shift": "NIGHT_SHIFT"}';
+}
+
+async function loadIntegrationStatus() {
+    try {
+        const s = await api('/api/v1/integration/status');
+        document.getElementById('iot-status-cards').innerHTML = `
+            <div class="card"><div class="kpi-label">TCP Socket Server</div><div class="kpi-val ${s.tcpServerRunning ? 'c-green' : 'c-red'}">${s.tcpServerRunning ? 'PORT ' + s.tcpServerPort : 'OFF'}</div><div class="kpi-sub">java.net.ServerSocket</div></div>
+            <div class="card"><div class="kpi-label">MQTT Broker (Paho)</div><div class="kpi-val ${s.mqttConnected ? 'c-green' : 'c-amber'}">${s.mqttConnected ? 'CONNECTED' : 'SIM MODE'}</div><div class="kpi-sub">${s.mqttBrokerUrl}</div></div>
+            <div class="card"><div class="kpi-label">WebSocket Clients</div><div class="kpi-val c-blue">${s.webSocketClients}</div><div class="kpi-sub">${s.webSocketEndpoint}</div></div>
+        `;
+        renderIotEvents(s.recentEvents || []);
+    } catch (e) { /* ignore */ }
+}
+
+function renderIotEvents(events) {
+    document.getElementById('iot-events-tbody').innerHTML = events.map(ev => `
+        <tr>
+            <td>${ev.timestamp ? ev.timestamp.replace('T',' ').slice(11,19) : '-'}</td>
+            <td><b>${ev.protocol}</b></td>
+            <td>${ev.eventType}</td>
+            <td>${ev.targetCode || '-'}</td>
+            <td><code>${ev.rawPayload}</code></td>
+            <td>${pill(ev.status === 'ACK' || ev.status === 'SENT' ? 'PASS' : (ev.status === 'PREVIEW' ? 'READY' : 'FAIL'))}</td>
+            <td>${ev.message}</td>
+        </tr>`).join('');
+}
+
+function initWebSocket() {
+    const proto = location.protocol === 'https:' ? 'wss://' : 'ws://';
+    const ws = new WebSocket(proto + location.host + '/ws/mes-events');
+    const ind = document.getElementById('ws-indicator');
+    ws.onopen = () => { ind.textContent = '🟢 WS LIVE'; ind.className = 'status-pill st-PASS'; loadIntegrationStatus(); };
+    ws.onclose = () => { ind.textContent = '🔴 WS OFF'; ind.className = 'status-pill st-DOWN'; setTimeout(initWebSocket, 3000); };
+    ws.onmessage = () => { loadIntegrationStatus(); refreshAll(); };
+}
+
+async function sendTcpFrame() {
+    try {
+        const res = await api('/api/v1/integration/tcp/send-test', {
+            method: 'POST', body: JSON.stringify({ frame: document.getElementById('tcp-frame').value })
+        });
+        document.getElementById('tcp-response').textContent = res;
+        toast('TCP Server phản hồi: ' + res);
+        await loadIntegrationStatus();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function sendMqttSim() {
+    try {
+        const res = await api('/api/v1/integration/mqtt/simulate', {
+            method: 'POST',
+            body: JSON.stringify({ topic: document.getElementById('mqtt-topic').value, payload: document.getElementById('mqtt-payload').value })
+        });
+        toast(`MQTT ${res.status}: ${res.message}`, res.status === 'ERR');
+        await loadIntegrationStatus();
+    } catch (e) { toast(e.message, true); }
+}
+
+async function generateZpl(send) {
+    try {
+        const res = await api('/api/v1/integration/zpl/generate', {
+            method: 'POST',
+            body: JSON.stringify({
+                lotNumber: document.getElementById('zpl-lot').value.trim(),
+                sendToPrinter: send,
+                printerHost: document.getElementById('zpl-host').value.trim(),
+                printerPort: 9100
+            })
+        });
+        document.getElementById('zpl-preview').textContent = res.zplCommand;
+        toast('Đã sinh mã tem ZPL cho lô ' + res.lotNumber);
+    } catch (e) { toast(e.message, true); }
+}
+</script>
+</body>
+</html>
