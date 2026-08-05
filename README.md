@@ -1,4 +1,4 @@
-# Hệ thống MES (Manufacturing Execution System) — Java Spring Boot + SQL Server
+# Hệ thống (Manufacturing Execution System) — Java Spring Boot + SQL Server
 
 Dự án minh họa đầy đủ một hệ thống **Điều hành Sản xuất (MES)** chuẩn **ISA-95 / MESA-11**, xây dựng bằng **Java 17, Spring Boot 3.3.5, Spring Data JPA, Microsoft SQL Server (T-SQL)** kèm giao diện Web Dashboard & Trạm công nhân trực quan.
 
