@@ -3,20 +3,16 @@ package com.factory.mes.integration;
 import com.factory.mes.common.BusinessException;
 import com.factory.mes.dto.EquipmentDtos.ReportDowntimeRequest;
 import com.factory.mes.dto.EquipmentDtos.ResolveDowntimeRequest;
-import com.factory.mes.dto.HrAttendanceDtos.CheckInRequest;
-import com.factory.mes.dto.HrAttendanceDtos.CheckOutRequest;
 import com.factory.mes.dto.WorkOrderDtos.ReportProductionRequest;
 import com.factory.mes.entity.DowntimeEvent;
 import com.factory.mes.entity.WorkCenter;
 import com.factory.mes.entity.WorkOrderOperation;
 import com.factory.mes.entity.enums.DowntimeType;
 import com.factory.mes.entity.enums.OperationStatus;
-import com.factory.mes.entity.enums.ShiftType;
 import com.factory.mes.repository.DowntimeEventRepository;
 import com.factory.mes.repository.WorkCenterRepository;
 import com.factory.mes.repository.WorkOrderOperationRepository;
 import com.factory.mes.service.EquipmentOeeService;
-import com.factory.mes.service.HrAttendanceService;
 import com.factory.mes.service.ShopFloorExecutionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,12 +24,10 @@ import java.util.UUID;
 
 /**
  * Bộ định tuyến sự kiện chung cho tất cả giao thức phần cứng (TCP Socket, MQTT).
- * Giao thức khung (Frame Protocol) chuẩn:
+ * Giao thức khung (Frame Protocol) chuẩn cho MES:
  *   PULSE|<wcCode>|<goodQty>|<scrapQty>[|<reason>]
  *   ALARM|<wcCode>|<reasonCode>[|<description>]
  *   CLEAR|<wcCode>
- *   CHECKIN|<empCode>[|<shiftType>]
- *   CHECKOUT|<empCode>
  */
 @Slf4j
 @Service
@@ -45,7 +39,6 @@ public class MachineEventRouterService {
     private final DowntimeEventRepository downtimeRepository;
     private final ShopFloorExecutionService shopFloorService;
     private final EquipmentOeeService equipmentOeeService;
-    private final HrAttendanceService hrAttendanceService;
     private final MesRealtimeBroadcaster broadcaster;
 
     public MachineEventMessage routeFrame(String protocol, String rawFrame) {
@@ -62,8 +55,6 @@ public class MachineEventRouterService {
                 case "PULSE" -> handlePulse(protocol, frame, parts, target);
                 case "ALARM" -> handleAlarm(protocol, frame, parts, target);
                 case "CLEAR" -> handleClear(protocol, frame, target);
-                case "CHECKIN" -> handleCheckIn(protocol, frame, parts, target);
-                case "CHECKOUT" -> handleCheckOut(protocol, frame, target);
                 default -> publish(protocol, cmd, target, frame, "ERR", "Lệnh không hợp lệ: " + cmd);
             };
         } catch (BusinessException ex) {
@@ -134,26 +125,6 @@ public class MachineEventRouterService {
                 .build());
         return publish(protocol, "CLEAR", wcCode, frame, "ACK",
                 "Máy " + wcCode + " đã khôi phục về IDLE (dừng " + resolved.getDurationMinutes() + " phút)");
-    }
-
-    private MachineEventMessage handleCheckIn(String protocol, String frame, String[] parts, String empCode) {
-        ShiftType shift = parts.length >= 3 ? ShiftType.valueOf(parts[2].trim().toUpperCase()) : null;
-        var res = hrAttendanceService.checkIn(CheckInRequest.builder()
-                .employeeCode(empCode)
-                .shiftType(shift)
-                .notes("Tự động từ máy chấm công (" + protocol + ")")
-                .build());
-        return publish(protocol, "CHECKIN", empCode, frame, "ACK",
-                "Đã Check-in " + empCode + " (" + res.getShiftType() + ", muộn " + res.getLateMinutes() + "p)");
-    }
-
-    private MachineEventMessage handleCheckOut(String protocol, String frame, String empCode) {
-        var res = hrAttendanceService.checkOut(CheckOutRequest.builder()
-                .employeeCode(empCode)
-                .notes("Tự động từ máy chấm công (" + protocol + ")")
-                .build());
-        return publish(protocol, "CHECKOUT", empCode, frame, "ACK",
-                "Đã Check-out " + empCode + " (" + res.getRegularHours() + "h chuẩn, " + res.getOvertimeHours() + "h OT)");
     }
 
     private MachineEventMessage publish(String protocol, String eventType, String targetCode,

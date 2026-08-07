@@ -19,7 +19,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
  *   - factory/{wcCode}/telemetry/pulse   JSON: {"good": 1, "scrap": 0, "reason": ""}
  *   - factory/{wcCode}/alarm             JSON: {"reasonCode": "MOTOR_FAIL", "description": "..."}
  *   - factory/{wcCode}/clear             JSON: {}
- *   - factory/hr/attendance              JSON: {"action": "CHECKIN", "empCode": "EMP-001", "shift": "DAY_SHIFT"}
  */
 @Slf4j
 @Service
@@ -59,7 +58,6 @@ public class MqttGatewayService implements SmartLifecycle, MqttCallback {
             mqttClient.subscribe("factory/+/telemetry/pulse", 1);
             mqttClient.subscribe("factory/+/alarm", 1);
             mqttClient.subscribe("factory/+/clear", 1);
-            mqttClient.subscribe("factory/hr/attendance", 1);
 
             running.set(true);
             log.info("Đã kết nối MQTT Broker {} và subscribe các topic factory/#", brokerUrl);
@@ -93,16 +91,6 @@ public class MqttGatewayService implements SmartLifecycle, MqttCallback {
             JsonNode root = (jsonPayload != null && !jsonPayload.isBlank())
                     ? objectMapper.readTree(jsonPayload)
                     : objectMapper.createObjectNode();
-
-            if (topic.startsWith("factory/hr/attendance")) {
-                String action = root.path("action").asText("CHECKIN").toUpperCase();
-                String empCode = root.path("empCode").asText("");
-                String shift = root.path("shift").asText("");
-                String frame = "CHECKOUT".equals(action)
-                        ? "CHECKOUT|" + empCode
-                        : "CHECKIN|" + empCode + (shift.isBlank() ? "" : "|" + shift);
-                return routerService.routeFrame("MQTT", frame);
-            }
 
             if (seg.length >= 3 && "factory".equals(seg[0])) {
                 String wcCode = seg[1];

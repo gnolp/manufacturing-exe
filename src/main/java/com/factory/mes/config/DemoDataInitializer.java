@@ -1,11 +1,9 @@
 package com.factory.mes.config;
 
 import com.factory.mes.entity.*;
-import com.factory.mes.entity.enums.AttendanceStatus;
 import com.factory.mes.entity.enums.LotStatus;
 import com.factory.mes.entity.enums.MachineStatus;
 import com.factory.mes.entity.enums.ProductType;
-import com.factory.mes.entity.enums.ShiftType;
 import com.factory.mes.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,8 +26,6 @@ public class DemoDataInitializer implements CommandLineRunner {
     private final BomHeaderRepository bomHeaderRepository;
     private final RoutingRepository routingRepository;
     private final MaterialLotRepository lotRepository;
-    private final EmployeeRepository employeeRepository;
-    private final AttendanceRecordRepository attendanceRepository;
 
     @Override
     @Transactional
@@ -109,32 +105,6 @@ public class DemoDataInitializer implements CommandLineRunner {
                 .initialQuantity(new BigDecimal("200.0000")).remainingQuantity(new BigDecimal("200.0000"))
                 .supplierName("Sơn Công nghiệp Á Đông").status(LotStatus.AVAILABLE).build());
 
-        Employee emp1 = employeeRepository.save(Employee.builder()
-                .employeeCode("EMP-001").fullName("Trần Văn An").department("Xưởng Sản xuất")
-                .position("Công nhân Vận hành CNC").defaultShift(ShiftType.DAY_SHIFT).build());
-        Employee emp2 = employeeRepository.save(Employee.builder()
-                .employeeCode("EMP-002").fullName("Lê Thị Bình").department("Phòng Quản lý Chất lượng (QC)")
-                .position("Nhân viên IPQC/FQC").defaultShift(ShiftType.OFFICE_HOURS).build());
-        Employee emp3 = employeeRepository.save(Employee.builder()
-                .employeeCode("EMP-003").fullName("Nguyễn Hoàng Nam").department("Xưởng Sản xuất")
-                .position("Trưởng ca Đêm").defaultShift(ShiftType.NIGHT_SHIFT).build());
-
-        java.time.LocalDate today = java.time.LocalDate.now();
-        attendanceRepository.save(AttendanceRecord.builder()
-                .employee(emp1).workDate(today.minusDays(1)).shiftType(ShiftType.DAY_SHIFT)
-                .checkInTime(today.minusDays(1).atTime(7, 55))
-                .checkOutTime(today.minusDays(1).atTime(20, 0))
-                .regularHours(new BigDecimal("8.00")).overtimeHours(new BigDecimal("3.08"))
-                .nightShiftHours(BigDecimal.ZERO).lateMinutes(0).earlyLeaveMinutes(0)
-                .status(AttendanceStatus.PRESENT).notes("Ca ngày 12h (3h OT)").build());
-        attendanceRepository.save(AttendanceRecord.builder()
-                .employee(emp2).workDate(today.minusDays(1)).shiftType(ShiftType.OFFICE_HOURS)
-                .checkInTime(today.minusDays(1).atTime(8, 12))
-                .checkOutTime(today.minusDays(1).atTime(17, 5))
-                .regularHours(new BigDecimal("7.88")).overtimeHours(BigDecimal.ZERO)
-                .nightShiftHours(BigDecimal.ZERO).lateMinutes(12).earlyLeaveMinutes(0)
-                .status(AttendanceStatus.LATE).notes("Đi muộn 12 phút").build());
-
-        log.info("Đã nạp xong dữ liệu mẫu MES & HR Attendance!");
+        log.info("Đã nạp xong dữ liệu mẫu MES!");
     }
 }

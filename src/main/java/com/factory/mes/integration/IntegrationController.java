@@ -16,8 +16,8 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/v1/integration")
 @RequiredArgsConstructor
-@Tag(name = "9. Machine Integration (TCP / MQTT / WebSocket / ZPL)",
-        description = "Cổng kết nối trực tiếp máy móc PLC, máy in tem ZPL, máy chấm công & WebSocket real-time")
+@Tag(name = "8. Machine Integration (TCP / MQTT / WebSocket / ZPL)",
+        description = "Cổng kết nối trực tiếp máy móc PLC, máy in tem ZPL & WebSocket real-time")
 public class IntegrationController {
 
     private final TcpEquipmentSocketServer tcpServer;

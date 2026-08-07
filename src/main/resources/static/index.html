@@ -106,7 +106,6 @@
     <button onclick="showTab('lots', this)">📦 Kho Lô (BOM/Lot)</button>
     <button onclick="showTab('quality', this)">🛡️ Chất lượng (QC/NCR)</button>
     <button onclick="showTab('trace', this)">🔍 Truy xuất nguồn gốc</button>
-    <button onclick="showTab('hr', this)">👥 Nhân sự &amp; Chấm công (HR)</button>
     <button onclick="showTab('iot', this)">🔌 Kết nối Máy (TCP/MQTT/WS)</button>
 </nav>
 
@@ -258,48 +257,12 @@
         </div>
     </section>
 
-    <!-- HR & TIME ATTENDANCE -->
-    <section id="tab-hr" class="tab-panel">
-        <div class="card">
-            <h2>Chấm công Vào / Tan ca (Time &amp; Attendance Check-in / Check-out)</h2>
-            <div class="form-grid">
-                <div><label>Nhân viên</label><select id="hr-emp-select"></select></div>
-                <div><label>Ca làm việc</label>
-                    <select id="hr-shift">
-                        <option value="DAY_SHIFT">DAY_SHIFT (08:00 - 20:00 | Ca Ngày SX)</option>
-                        <option value="OFFICE_HOURS">OFFICE_HOURS (08:00 - 17:00 | Hành chính)</option>
-                        <option value="NIGHT_SHIFT">NIGHT_SHIFT (20:00 - 08:00 | Ca Đêm SX)</option>
-                    </select>
-                </div>
-                <div><label>Ghi chú</label><input id="hr-note" placeholder="Quét thẻ cổng xưởng A..."></div>
-            </div>
-            <div class="flex-gap">
-                <button class="btn btn-success" onclick="hrCheckIn()">🟢 Check-in (Vào ca)</button>
-                <button class="btn btn-warning" onclick="hrCheckOut()">🟠 Check-out (Tan ca &amp; Tính OT)</button>
-            </div>
-        </div>
-        <div class="card">
-            <h2>Bảng Tổng hợp Công &amp; Tăng ca Tháng (Monthly Timesheet)</h2>
-            <table>
-                <thead><tr><th>Mã NV</th><th>Họ tên</th><th>Bộ phận / Vị trí</th><th>Số ngày</th><th>Đi muộn</th><th>Giờ chuẩn</th><th>Giờ Tăng ca (OT)</th><th>Giờ Ca đêm</th><th>Quy đổi Công</th></tr></thead>
-                <tbody id="hr-timesheet-tbody"></tbody>
-            </table>
-        </div>
-        <div class="card">
-            <h2>Nhật ký Chấm công Chi tiết</h2>
-            <table>
-                <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ tên</th><th>Ca</th><th>Check-in</th><th>Check-out</th><th>Giờ chuẩn / OT</th><th>Muộn (phút)</th><th>Trạng thái</th></tr></thead>
-                <tbody id="hr-records-tbody"></tbody>
-            </table>
-        </div>
-    </section>
-
     <!-- IOT / HARDWARE INTEGRATION -->
     <section id="tab-iot" class="tab-panel">
         <div class="kpi-grid" id="iot-status-cards"></div>
 
         <div class="card">
-            <h2>1. TCP Socket Server Tester (Giả lập PLC / Súng Barcode / Máy chấm công qua TCP)</h2>
+            <h2>1. TCP Socket Server Tester (Giả lập PLC / Súng Barcode qua TCP)</h2>
             <p style="color:var(--muted);font-size:.82rem;margin-bottom:10px">Gửi gói tin thật qua <b>127.0.0.1:&lt;port&gt;</b> vào <code>TcpEquipmentSocketServer</code> (<code>java.net.ServerSocket</code>) → Server xử lý và trả về <code>ACK|...</code> / <code>ERR|...</code>.</p>
             <div class="form-grid">
                 <div style="grid-column: span 2"><label>Khung dữ liệu TCP (Frame)</label><input id="tcp-frame" value="ALARM|WC-CNC-01|MOTOR_OVERHEAT|Quá nhiệt trục chính"></div>
@@ -309,7 +272,6 @@
                 <button class="btn btn-sm btn-outline" onclick="setTcp('PULSE|WC-CNC-01|1|0')">Mẫu PULSE (+1 đạt)</button>
                 <button class="btn btn-sm btn-outline" onclick="setTcp('ALARM|WC-CNC-01|SENSOR_JAM|Kẹt cảm biến')">Mẫu ALARM</button>
                 <button class="btn btn-sm btn-outline" onclick="setTcp('CLEAR|WC-CNC-01')">Mẫu CLEAR</button>
-                <button class="btn btn-sm btn-outline" onclick="setTcp('CHECKIN|EMP-003|NIGHT_SHIFT')">Mẫu CHECKIN HR</button>
             </div>
             <pre id="tcp-response" style="margin-top:10px">Phản hồi ACK/ERR từ TCP Socket Server sẽ hiện tại đây...</pre>
         </div>
@@ -322,7 +284,6 @@
                         <option value="factory/WC-CNC-01/telemetry/pulse">factory/WC-CNC-01/telemetry/pulse</option>
                         <option value="factory/WC-CNC-01/alarm">factory/WC-CNC-01/alarm</option>
                         <option value="factory/WC-CNC-01/clear">factory/WC-CNC-01/clear</option>
-                        <option value="factory/hr/attendance">factory/hr/attendance</option>
                     </select>
                 </div>
                 <div style="grid-column: span 2"><label>JSON Payload</label><input id="mqtt-payload" value='{"good": 1, "scrap": 0}'></div>
@@ -353,7 +314,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const state = { products: [], lines: [], workCenters: [], boms: [], routings: [], lots: [], workOrders: [], inspections: [], downtimes: [], employees: [], attendanceRecords: [], timesheet: null };
+const state = { products: [], lines: [], workCenters: [], boms: [], routings: [], lots: [], workOrders: [], inspections: [], downtimes: [] };
 
 function toast(msg, isErr = false) {
     const el = document.getElementById('toast');
@@ -388,7 +349,7 @@ function pill(status) {
 
 async function refreshAll() {
     try {
-        const [ov, products, lines, wcs, boms, routings, lots, wos, qcs, dts, emps, attRecs, ts] = await Promise.all([
+        const [ov, products, lines, wcs, boms, routings, lots, wos, qcs, dts] = await Promise.all([
             api('/api/v1/dashboard/overview'),
             api('/api/v1/master/products'),
             api('/api/v1/master/lines'),
@@ -398,12 +359,9 @@ async function refreshAll() {
             api('/api/v1/inventory/lots'),
             api('/api/v1/work-orders'),
             api('/api/v1/quality/inspections'),
-            api('/api/v1/equipment/downtimes'),
-            api('/api/v1/hr/employees'),
-            api('/api/v1/hr/attendance/records'),
-            api('/api/v1/hr/attendance/timesheet')
+            api('/api/v1/equipment/downtimes')
         ]);
-        Object.assign(state, { products, lines, workCenters: wcs, boms, routings, lots, workOrders: wos, inspections: qcs, downtimes: dts, employees: emps, attendanceRecords: attRecs, timesheet: ts });
+        Object.assign(state, { products, lines, workCenters: wcs, boms, routings, lots, workOrders: wos, inspections: qcs, downtimes: dts });
         renderDashboard(ov);
         renderSelectors();
         renderWorkOrders();
@@ -411,7 +369,6 @@ async function refreshAll() {
         renderLots();
         renderQuality();
         renderDowntimes();
-        renderHr();
     } catch (e) {
         toast(e.message, true);
     }
@@ -547,55 +504,6 @@ function renderDowntimes() {
             <td>${d.durationMinutes ?? '-'}</td>
             <td>${!d.endTime ? `<button class="btn btn-sm btn-success" onclick="resolveDowntime(${d.id})">Khôi phục máy</button>` : ''}</td>
         </tr>`).join('');
-}
-
-function renderHr() {
-    document.getElementById('hr-emp-select').innerHTML = state.employees.map(e =>
-        `<option value="${e.employeeCode}">${e.employeeCode} - ${e.fullName} (${e.defaultShift})</option>`).join('');
-    const sums = state.timesheet?.summaries || [];
-    document.getElementById('hr-timesheet-tbody').innerHTML = sums.map(s => `
-        <tr>
-            <td><b>${s.employeeCode}</b></td><td>${s.fullName}</td>
-            <td>${s.department}<br><span style="color:var(--muted);font-size:.78rem">${s.position}</span></td>
-            <td>${s.workingDays}</td><td>${s.lateDays} (${s.totalLateMinutes}p)</td>
-            <td>${s.totalRegularHours}h</td><td><b class="c-amber">${s.totalOvertimeHours}h</b></td>
-            <td>${s.totalNightShiftHours}h</td><td><b class="c-green">${s.standardWorkdayEquivalent} công</b></td>
-        </tr>`).join('');
-    document.getElementById('hr-records-tbody').innerHTML = state.attendanceRecords.map(r => `
-        <tr>
-            <td>${r.workDate}</td><td><b>${r.employeeCode}</b></td><td>${r.fullName}</td><td>${r.shiftType}</td>
-            <td>${r.checkInTime?.replace('T',' ').slice(11,16) || '-'}</td>
-            <td>${r.checkOutTime?.replace('T',' ').slice(11,16) || '-'}</td>
-            <td>${r.regularHours}h / <b>${r.overtimeHours}h OT</b></td>
-            <td>${r.lateMinutes}</td><td>${pill(r.status)}</td>
-        </tr>`).join('');
-}
-
-async function hrCheckIn() {
-    try {
-        await api('/api/v1/hr/attendance/check-in', {
-            method: 'POST',
-            body: JSON.stringify({
-                employeeCode: document.getElementById('hr-emp-select').value,
-                shiftType: document.getElementById('hr-shift').value,
-                notes: document.getElementById('hr-note').value
-            })
-        });
-        toast('Đã chấm công vào ca (Check-in)!'); await refreshAll();
-    } catch (e) { toast(e.message, true); }
-}
-
-async function hrCheckOut() {
-    try {
-        await api('/api/v1/hr/attendance/check-out', {
-            method: 'POST',
-            body: JSON.stringify({
-                employeeCode: document.getElementById('hr-emp-select').value,
-                notes: document.getElementById('hr-note').value
-            })
-        });
-        toast('Đã chấm công tan ca & tính giờ OT!'); await refreshAll();
-    } catch (e) { toast(e.message, true); }
 }
 
 async function createWorkOrder(e) {
@@ -752,8 +660,7 @@ function presetMqttPayload() {
     const t = document.getElementById('mqtt-topic').value;
     if (t.endsWith('/pulse')) document.getElementById('mqtt-payload').value = '{"good": 1, "scrap": 0}';
     else if (t.endsWith('/alarm')) document.getElementById('mqtt-payload').value = '{"reasonCode": "OIL_LOW", "description": "Thiếu dầu bôi trơn"}';
-    else if (t.endsWith('/clear')) document.getElementById('mqtt-payload').value = '{}';
-    else document.getElementById('mqtt-payload').value = '{"action": "CHECKIN", "empCode": "EMP-003", "shift": "NIGHT_SHIFT"}';
+    else document.getElementById('mqtt-payload').value = '{}';
 }
 
 async function loadIntegrationStatus() {
